@@ -46,6 +46,8 @@ td.name{font-weight:600;white-space:normal;min-width:130px}
 .bar{display:flex;height:14px;min-width:120px;border-radius:4px;overflow:hidden;background:var(--line)}
 .bar i{display:block;height:100%}
 details{font-size:13px;color:var(--muted)}
+.correo{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.correo input{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--fg);min-width:220px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -57,6 +59,12 @@ details{font-size:13px;color:var(--muted)}
     <h1>Gloup y Femar</h1>
     <p class="sub">Tablero de resultados, pagos y pendientes. Ingresá con tu cuenta de Google.</p>
     <button class="primary" id="btn-google">Continuar con Google</button>
+    <p class="small">¿No tenés cuenta de Google? Ingresá con tu correo y te mandamos un enlace de acceso.</p>
+    <form id="form-correo" class="correo">
+      <input type="email" id="in-correo" placeholder="tu@correo.com" autocomplete="email" required>
+      <button type="submit" id="btn-correo">Enviarme el enlace</button>
+    </form>
+    <p class="small" id="login-ok" hidden></p>
     <p class="small" id="login-error" hidden></p>
   </section>
 
@@ -273,6 +281,16 @@ async function salir() { await sb.auth.signOut(); ver('v-login'); }
 $('btn-google').addEventListener('click', async () => {
   const {error} = await sb.auth.signInWithOAuth({provider: 'google', options: {redirectTo: location.origin + location.pathname}});
   if (error) { $('login-error').textContent = 'No se pudo iniciar sesión con Google.'; $('login-error').hidden = false; }
+});
+$('form-correo').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const correo = $('in-correo').value.trim().toLowerCase();
+  if (!correo) return;
+  $('login-ok').hidden = true; $('login-error').hidden = true; $('btn-correo').disabled = true;
+  const {error} = await sb.auth.signInWithOtp({email: correo, options: {emailRedirectTo: location.origin + location.pathname}});
+  $('btn-correo').disabled = false;
+  if (error) { $('login-error').textContent = 'No se pudo enviar el enlace. Esperá unos minutos y probá de nuevo.'; $('login-error').hidden = false; return; }
+  $('login-ok').textContent = 'Listo. Revisá tu correo (' + correo + ') y abrí el enlace desde este mismo dispositivo.'; $('login-ok').hidden = false;
 });
 $('btn-salir').addEventListener('click', salir);
 $('btn-salir-2').addEventListener('click', salir);
