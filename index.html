@@ -48,6 +48,9 @@ td.name{font-weight:600;white-space:normal;min-width:130px}
 details{font-size:13px;color:var(--muted)}
 .correo{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .correo input{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--fg);min-width:220px}
+.who select{font:inherit;font-size:13px;padding:3px 6px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--fg);margin:4px 0}
+.who label{display:block}
+.aviso-vista{background:var(--warn-bg);border-radius:8px;padding:8px 12px;font-size:13px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -80,8 +83,17 @@ details{font-size:13px;color:var(--muted)}
         <h1>Gloup y Femar: resultados, pagos y pendientes</h1>
         <p class="sub" id="actualizado"></p>
       </div>
-      <div class="who"><span id="quien"></span><br><button class="link" id="btn-salir">Salir</button></div>
+      <div class="who"><span id="quien"></span><br>
+        <label id="ver-como-caja" hidden>Ver como <select id="ver-como">
+          <option value="">Vista completa</option>
+          <option value="tekne">Tekne (Axel y Rigoberto)</option>
+          <option value="gustavo">Gustavo</option>
+          <option value="federico">Federico</option>
+        </select></label>
+        <button class="link" id="btn-salir">Salir</button></div>
     </div>
+
+    <p class="aviso-vista" id="aviso-vista" hidden></p>
 
     <div class="legend">
       <span><i class="dot pagado"></i>Pagado</span>
@@ -271,12 +283,17 @@ function pintar(t) {
 async function cargar() {
   const {data: {session}} = await sb.auth.getSession();
   if (!session) return ver('v-login');
-  const {data, error} = await sb.rpc('mi_tablero');
+  const verComo = $('ver-como').value || null;
+  const {data, error} = await sb.rpc('mi_tablero', {ver_como: verComo});
   if (error) { $('login-error').textContent = 'No se pudieron cargar los datos. Probá de nuevo en unos minutos.'; $('login-error').hidden = false; return ver('v-login'); }
   if (!data.autorizado) { $('sin-email').textContent = data.email || session.user.email || ''; return ver('v-sin-acceso'); }
+  $('ver-como-caja').hidden = data.rol !== 'admin';
+  const previa = data.rol === 'admin' && data.vista !== 'admin';
+  $('aviso-vista').hidden = !previa;
+  if (previa) $('aviso-vista').textContent = 'Vista previa: así ve el tablero ' + $('ver-como').selectedOptions[0].textContent + '. Solo vos ves este selector.';
   pintar(data); ver('v-tablero');
 }
-async function salir() { await sb.auth.signOut(); ver('v-login'); }
+async function salir() { $('ver-como').value = ''; await sb.auth.signOut(); ver('v-login'); }
 
 $('btn-google').addEventListener('click', async () => {
   const {error} = await sb.auth.signInWithOAuth({provider: 'google', options: {redirectTo: location.origin + location.pathname}});
@@ -292,6 +309,7 @@ $('form-correo').addEventListener('submit', async (ev) => {
   if (error) { $('login-error').textContent = 'No se pudo enviar el enlace. Esperá unos minutos y probá de nuevo.'; $('login-error').hidden = false; return; }
   $('login-ok').textContent = 'Listo. Revisá tu correo (' + correo + ') y abrí el enlace desde este mismo dispositivo.'; $('login-ok').hidden = false;
 });
+$('ver-como').addEventListener('change', cargar);
 $('btn-salir').addEventListener('click', salir);
 $('btn-salir-2').addEventListener('click', salir);
 sb.auth.onAuthStateChange((evento) => { if (evento === 'SIGNED_IN' || evento === 'SIGNED_OUT') setTimeout(cargar, 0); });
