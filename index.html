@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Gloup y Femar: tablero de socios</title>
+<style>
+:root{--bg:#f7f6f2;--panel:#fff;--fg:#1c1b19;--muted:#6b6862;--line:#e3e0d8;--ok:#2e7d4f;--bad:#c0392b;--warn:#c58a00;--gray:#9a968e;
+  --ok-bg:#d9efe0;--bad-bg:#f6d6d2;--warn-bg:#f8e7b8;--gray-bg:#e7e4dd;--accent:#1f3864}
+@media (prefers-color-scheme:dark){:root{--bg:#171614;--panel:#211f1c;--fg:#f0ede6;--muted:#a39f96;--line:#35322d;--ok:#5cc288;--bad:#ee7a6c;--warn:#e6b84a;--gray:#8a867e;
+  --ok-bg:#1f3d2c;--bad-bg:#4a2420;--warn-bg:#4a3a12;--gray-bg:#33302b;--accent:#9db7e8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 60px;display:flex;flex-direction:column;gap:22px}
+h1{font:400 28px/1.2 Georgia,"Times New Roman",serif;margin:0}
+h2{font-size:17px;margin:0 0 4px}
+.sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.who{font-size:13px;color:var(--muted);text-align:right}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--fg);padding:8px 14px}
+button.primary{background:var(--accent);color:var(--bg);border-color:var(--accent);padding:11px 20px;font-weight:600}
+button.link{border:0;background:none;padding:0;color:var(--accent);text-decoration:underline}
+.center{max-width:420px;margin:12vh auto 0;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.card h3{margin:0;font-size:13px;font-weight:600;color:var(--muted)}
+.big{font:400 26px/1.2 Georgia,serif;font-variant-numeric:tabular-nums;display:block;margin-top:6px}
+.small{font-size:13px;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.dot{width:12px;height:12px;border-radius:3px;display:inline-block}
+.pagado{background:var(--ok)}.vencido{background:var(--bad)}.aviso{background:var(--warn)}.plazo{background:var(--gray)}
+.duda{background:transparent;outline:1px dashed var(--muted);outline-offset:-1px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--muted);text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child,.l{text-align:left}
+td.name{font-weight:600;white-space:normal;min-width:130px}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px}
+.pill.pagado{background:var(--ok-bg)}.pill.vencido{background:var(--bad-bg)}.pill.aviso{background:var(--warn-bg)}.pill.plazo{background:var(--gray-bg)}
+.pill.duda{background:transparent}
+.pill.parcial{border:1px solid var(--muted)}
+.c-ok{color:var(--ok)}.c-bad{color:var(--bad)}.c-warn{color:var(--warn)}.c-muted{color:var(--muted)}
+.bar{display:flex;height:14px;min-width:120px;border-radius:4px;overflow:hidden;background:var(--line)}
+.bar i{display:block;height:100%}
+details{font-size:13px;color:var(--muted)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <section id="v-cargando" class="center"><p class="sub">Cargando…</p></section>
+
+  <section id="v-login" class="center" hidden>
+    <h1>Gloup y Femar</h1>
+    <p class="sub">Tablero de resultados, pagos y pendientes. Ingresá con tu cuenta de Google.</p>
+    <button class="primary" id="btn-google">Continuar con Google</button>
+    <p class="small" id="login-error" hidden></p>
+  </section>
+
+  <section id="v-sin-acceso" class="center" hidden>
+    <h1>Sin acceso</h1>
+    <p class="sub">La cuenta <b id="sin-email"></b> no está habilitada para ver este tablero. Pedile acceso a Martín o entrá con otra cuenta.</p>
+    <button id="btn-salir-2">Salir</button>
+  </section>
+
+  <div id="v-tablero" hidden>
+    <div class="top">
+      <div>
+        <h1>Gloup y Femar: resultados, pagos y pendientes</h1>
+        <p class="sub" id="actualizado"></p>
+      </div>
+      <div class="who"><span id="quien"></span><br><button class="link" id="btn-salir">Salir</button></div>
+    </div>
+
+    <div class="legend">
+      <span><i class="dot pagado"></i>Pagado</span>
+      <span><i class="dot plazo"></i>Pendiente en plazo (hasta el día 15 del mes siguiente)</span>
+      <span><i class="dot aviso"></i>Pendiente pasado el día 15</span>
+      <span><i class="dot vencido"></i>Vencido (pasado el fin del mes siguiente)</span>
+      <span id="leg-duda"><i class="dot duda"></i>En duda</span>
+    </div>
+
+    <section>
+      <h2>Quién le debe a quién</h2>
+      <p class="sub">Saldos pendientes a hoy. Femar le paga a Gloup, y Gloup reparte entre sus socios.</p>
+      <div class="cards" id="deudas"></div>
+    </section>
+
+    <section>
+      <h2>Resultados de Femar</h2>
+      <p class="sub" id="periodo"></p>
+      <div class="cards" id="resultados"></div>
+    </section>
+
+    <section class="card">
+      <h2>Pagado y pendiente</h2>
+      <p class="sub">Lo que corresponde a cada cuenta, cuánto se pagó y cuánto falta.</p>
+      <div class="scroll"><table>
+        <thead><tr><th>Cuenta</th><th>Le corresponde</th><th>Pagado</th><th>Vencido</th><th>Pasado el 15</th><th>En plazo</th><th>En duda</th><th class="l">Avance</th></tr></thead>
+        <tbody id="t-resumen"></tbody>
+      </table></div>
+    </section>
+
+    <section class="card">
+      <h2>Pendientes, uno por uno</h2>
+      <p class="sub">Cada mes que falta pagar, del más atrasado al más reciente.</p>
+      <div class="scroll"><table>
+        <thead><tr><th>Cuenta</th><th class="l">Mes</th><th>Monto</th><th class="l">Estado</th><th class="l">Fecha</th></tr></thead>
+        <tbody id="t-pend"></tbody>
+      </table></div>
+    </section>
+
+    <section class="card">
+      <h2>Mes a mes</h2>
+      <p class="sub">El color indica si ese importe está pagado o pendiente. Un borde marca los meses pagados solo en parte.</p>
+      <div class="scroll"><table>
+        <thead><tr id="h-mensual"></tr></thead>
+        <tbody id="t-mensual"></tbody>
+      </table></div>
+    </section>
+
+    <details>
+      <summary>Cómo se calcula</summary>
+      <p>Montos en dólares, según los reportes mensuales de Femar. Un importe pendiente está en plazo hasta el día 15 del mes siguiente, pasa a amarillo después de esa fecha y a rojo cuando termina el mes siguiente. El color se calcula con la fecha del día en que se abre el tablero. Un pago se marca como hecho cuando se confirma que entró en el banco.</p>
+    </details>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = 'https://ttnbfnesnskjxhonniuh.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_nmH_ZNINcU2GibDmSMnHrA_ik4JtTSZ'; // clave publicable: pensada para ir en la página
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const $ = (id) => document.getElementById(id);
+const VISTAS = ['v-cargando', 'v-login', 'v-sin-acceso', 'v-tablero'];
+const ver = (id) => VISTAS.forEach((v) => { $(v).hidden = v !== id; });
+const fmt = (n) => '$' + Number(n).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const fmt0 = (n) => '$' + Math.round(Number(n)).toLocaleString('en-US');
+const r2 = (x) => Math.round((x + Number.EPSILON) * 100) / 100;
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const fechaTxt = (d) => d.getDate() + '-' + MESES[d.getMonth()] + '-' + d.getFullYear();
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+
+const CUENTAS = [
+  {id: 'femar', nombre: 'Femar a Gloup', deuda: 'Femar (Federico) le debe a Gloup', col: 'Gloup (debe Femar)', corr: 'gloup', pag: 'femar_pag', pend: 'femar_pend', duda: 'femar_duda'},
+  {id: 'lm', nombre: 'Lau y Martín', deuda: 'De lo que debe Femar, es de Lau y Martín', col: 'Lau y Martín', corr: 'lm_corr', pag: 'lm_pag', pend: 'lm_pend', duda: 'lm_duda'},
+  {id: 'gus', nombre: 'Gustavo', deuda: 'Gloup le debe a Gustavo', col: 'Gustavo', corr: 'gus_corr', pag: 'gus_pag', pend: 'gus_pend', duda: null},
+  {id: 'tek', nombre: 'Tekne', deuda: 'Gloup le debe a Tekne', col: 'Tekne', corr: 'tek_corr', pag: 'tek_pag', pend: 'tek_pend', duda: null},
+];
+const ETIQUETA = {vencido: 'Vencido', aviso: 'Pasado el 15', plazo: 'En plazo', duda: 'En duda'};
+const ORDEN = {vencido: 0, aviso: 1, plazo: 2, duda: 3};
+
+// Limites de un mes "AAAA-MM": amarillo desde el 16 del mes siguiente, rojo desde el 1 del mes subsiguiente.
+function limites(mes) {
+  const [y, m] = mes.split('-').map(Number);
+  return {aviso: new Date(y, m, 16), rojo: new Date(y, m + 1, 1), dia15: new Date(y, m, 15), fin: new Date(y, m + 1, 0)};
+}
+function estadoPend(mes) {
+  const hoy = new Date(), l = limites(mes);
+  return hoy >= l.rojo ? 'vencido' : hoy >= l.aviso ? 'aviso' : 'plazo';
+}
+
+function pintar(t) {
+  const meses = t.meses;
+  // Solo las cuentas cuyas columnas devolvió el servidor para este usuario.
+  const cuentas = CUENTAS.filter((c) => meses.length && (c.pend in meses[0]));
+  $('quien').textContent = t.nombre;
+  $('actualizado').textContent = t.actualizado ? 'Actualizado el ' + fechaTxt(new Date(t.actualizado)) + '.' : '';
+  $('periodo').textContent = meses.length ? 'De ' + meses[0].etiqueta + ' a ' + meses[meses.length - 1].etiqueta + ' (' + meses.length + ' meses), según los reportes mensuales de Femar.' : '';
+
+  const resumen = cuentas.map((c) => {
+    const r = {c, corresponde: 0, pagado: 0, vencido: 0, aviso: 0, plazo: 0, duda: 0};
+    for (const d of meses) {
+      r.corresponde += Number(d[c.corr]) || 0;
+      r.pagado += Number(d[c.pag]) || 0;
+      const pend = Number(d[c.pend]) || 0;
+      if (pend) r[estadoPend(d.mes)] += pend;
+      if (c.duda) r.duda += Number(d[c.duda]) || 0;
+    }
+    for (const k of ['corresponde', 'pagado', 'vencido', 'aviso', 'plazo', 'duda']) r[k] = r2(r[k]);
+    r.pendiente = r2(r.vencido + r.aviso + r.plazo);
+    return r;
+  });
+  $('leg-duda').hidden = !resumen.some((r) => r.duda > 0);
+
+  $('deudas').replaceChildren(...resumen.map((r) => {
+    const card = el('div', 'card');
+    const s = el('span', 'small', 'De eso, vencido: ');
+    s.append(el('b', 'c-bad', fmt(r.vencido)));
+    card.append(el('h3', null, r.c.deuda), el('span', 'big', fmt(r.pendiente)), s);
+    return card;
+  }));
+
+  const tot = (k) => meses.reduce((a, d) => a + (Number(d[k]) || 0), 0);
+  $('resultados').replaceChildren(...[
+    ['Ingresos de Femar', 'ingresos_femar', 'Total del período'],
+    ['Egresos de Femar (con leads)', 'egresos_femar', 'Total del período'],
+    ['Ganancia de Femar', 'ganancia_femar', 'Ingresos menos egresos'],
+    ['Generado para Gloup', 'gloup', 'Parte de Gloup en la ganancia'],
+  ].map(([titulo, k, nota]) => {
+    const card = el('div', 'card');
+    card.append(el('h3', null, titulo), el('span', 'big', fmt0(tot(k))), el('span', 'small', nota));
+    return card;
+  }));
+
+  $('t-resumen').replaceChildren(...resumen.map((r) => {
+    const tr = el('tr');
+    const bar = el('div', 'bar');
+    for (const k of ['pagado', 'vencido', 'aviso', 'plazo', 'duda']) if (r[k] > 0 && r.corresponde) {
+      const i = el('i', k); i.style.width = (100 * r[k] / r.corresponde) + '%'; bar.append(i);
+    }
+    const tdBar = el('td', 'l'); tdBar.append(bar);
+    tr.append(el('td', 'name', r.c.nombre), el('td', null, fmt(r.corresponde)), el('td', 'c-ok', fmt(r.pagado)),
+      el('td', 'c-bad', fmt(r.vencido)), el('td', 'c-warn', fmt(r.aviso)), el('td', 'c-muted', fmt(r.plazo)), el('td', 'c-muted', fmt(r.duda)), tdBar);
+    return tr;
+  }));
+
+  const pend = [];
+  cuentas.forEach((c, pos) => meses.forEach((d) => {
+    const l = limites(d.mes), p = Number(d[c.pend]) || 0, du = c.duda ? Number(d[c.duda]) || 0 : 0;
+    if (p) {
+      const e = estadoPend(d.mes);
+      const det = e === 'vencido' ? 'Venció el ' + fechaTxt(l.fin) : e === 'aviso' ? 'Vence el ' + fechaTxt(l.fin) : 'En plazo hasta el ' + fechaTxt(l.dia15);
+      pend.push({pos, cuenta: c.nombre, mes: d.etiqueta, orden: d.mes, monto: p, clave: e, det});
+    }
+    if (du) pend.push({pos, cuenta: c.nombre, mes: d.etiqueta, orden: d.mes, monto: du, clave: 'duda', det: 'A aclarar'});
+  }));
+  pend.sort((a, b) => ORDEN[a.clave] - ORDEN[b.clave] || a.pos - b.pos || a.orden.localeCompare(b.orden));
+  if (!pend.length) {
+    const tr = el('tr'), td = el('td', 'l c-muted', 'No hay nada pendiente.'); td.colSpan = 5; tr.append(td); $('t-pend').replaceChildren(tr);
+  } else {
+    $('t-pend').replaceChildren(...pend.map((p) => {
+      const tr = el('tr'), td = el('td', 'l'); td.append(el('span', 'pill ' + p.clave, ETIQUETA[p.clave]));
+      tr.append(el('td', 'name', p.cuenta), el('td', 'l', p.mes), el('td', null, fmt(p.monto)), td, el('td', 'l c-muted', p.det));
+      return tr;
+    }));
+  }
+
+  $('h-mensual').replaceChildren(...['Mes', 'Ingresos Femar', 'Egresos Femar', 'Ganancia Femar', ...cuentas.map((c) => c.col)].map((h) => el('th', null, h)));
+  // Si el usuario no ve la cuenta de Femar, igual mostramos la columna de Gloup sin color.
+  const verGloupPlano = !cuentas.some((c) => c.id === 'femar');
+  if (verGloupPlano) $('h-mensual').insertBefore(el('th', null, 'Gloup'), $('h-mensual').children[4] || null);
+  $('t-mensual').replaceChildren(...meses.slice().reverse().map((d) => {
+    const tr = el('tr');
+    tr.append(el('td', null, d.etiqueta), el('td', null, fmt(d.ingresos_femar)), el('td', null, fmt(d.egresos_femar)), el('td', null, fmt(d.ganancia_femar)));
+    if (verGloupPlano) tr.append(el('td', null, fmt(d.gloup)));
+    for (const c of cuentas) {
+      const corr = d[c.corr];
+      if (corr == null) { tr.append(el('td')); continue; }
+      const p = Number(d[c.pend]) || 0, du = c.duda ? Number(d[c.duda]) || 0 : 0, pag = Number(d[c.pag]) || 0;
+      let cls = p ? estadoPend(d.mes) : du ? 'duda' : 'pagado';
+      if ((p || du) && pag > 0) cls += ' parcial';
+      const td = el('td'); td.append(el('span', 'pill ' + cls, fmt(corr))); tr.append(td);
+    }
+    return tr;
+  }));
+}
+
+async function cargar() {
+  const {data: {session}} = await sb.auth.getSession();
+  if (!session) return ver('v-login');
+  const {data, error} = await sb.rpc('mi_tablero');
+  if (error) { $('login-error').textContent = 'No se pudieron cargar los datos. Probá de nuevo en unos minutos.'; $('login-error').hidden = false; return ver('v-login'); }
+  if (!data.autorizado) { $('sin-email').textContent = data.email || session.user.email || ''; return ver('v-sin-acceso'); }
+  pintar(data); ver('v-tablero');
+}
+async function salir() { await sb.auth.signOut(); ver('v-login'); }
+
+$('btn-google').addEventListener('click', async () => {
+  const {error} = await sb.auth.signInWithOAuth({provider: 'google', options: {redirectTo: location.origin + location.pathname}});
+  if (error) { $('login-error').textContent = 'No se pudo iniciar sesión con Google.'; $('login-error').hidden = false; }
+});
+$('btn-salir').addEventListener('click', salir);
+$('btn-salir-2').addEventListener('click', salir);
+sb.auth.onAuthStateChange((evento) => { if (evento === 'SIGNED_IN' || evento === 'SIGNED_OUT') setTimeout(cargar, 0); });
+cargar();
+</script>
+</body>
+</html>
